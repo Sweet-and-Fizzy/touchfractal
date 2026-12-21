@@ -1,10 +1,10 @@
-# Netlify build for https://sweetandfizzy.com/touchfractal/
+# Netlify build for https://touchfractal.com/
 #
-# sweetandfizzy.com passes /touchfractal/* through to this site with the prefix
-# removed (see netlify.toml in Sweet-and-Fizzy/sweetandfizzy-site), so the build
-# output sits at the site root while vite.config.ts keeps base "/touchfractal/".
+# The app is served from the domain root, so the build overrides the
+# "/touchfractal/" base in vite.config.ts. sweetandfizzy.com/touchfractal/*
+# redirects here (see netlify.toml in Sweet-and-Fizzy/sweetandfizzy-site).
 [build]
-  command = "pnpm run build"
+  command = "pnpm run type-check && pnpm exec vite build --base=/"
   publish = "dist"
 
 [build.environment]
