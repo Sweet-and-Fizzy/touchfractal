@@ -1,0 +1,18 @@
+# Netlify build for https://sweetandfizzy.com/touchfractal/
+#
+# sweetandfizzy.com passes /touchfractal/* through to this site with the prefix
+# removed (see netlify.toml in Sweet-and-Fizzy/sweetandfizzy-site), so the build
+# output sits at the site root while vite.config.ts keeps base "/touchfractal/".
+[build]
+  command = "pnpm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# The router uses clean URLs (/about, /party/:roomId). Send any path that is
+# not a real file to the app, as deploy/.htaccess does on Apache.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
