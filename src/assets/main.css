@@ -1,0 +1,284 @@
+@import './base.css';
+
+:root {
+  --canvas-size: 1024px;
+}
+
+body {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  overflow: auto;
+  overscroll-behavior: none;
+  background: black;
+  margin: 0;
+}
+
+/* Strobe guard: red slider fill when feedback hue is being attenuated */
+.fb-hue-guard-active .slider-fg {
+  background: #c0392b !important;
+}
+
+.dg {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+.dg.a {
+  margin-right: 0px !important;
+}
+
+.dg.main::-webkit-scrollbar {
+  width: 14px !important;
+  background: #1a1a1a;
+}
+
+.dg.main::-webkit-scrollbar-track {
+  background: #1a1a1a;
+}
+
+.dg.main::-webkit-scrollbar-thumb {
+  background-color: #676767;
+  border-radius: 5px;
+  border-left: 5px solid #1a1a1a;
+  border-right: 5px solid #1a1a1a;
+}
+
+/* Match the snapshot panel's "snap" button styling */
+.dg.main .close-button {
+  height: 60px !important;
+  line-height: 56px !important;
+  font-size: 14px !important;
+  font-weight: bold !important;
+  background: rgba(0, 0, 0, 0.7) !important;
+  border: 2px solid rgba(255, 255, 255, 0.5) !important;
+  box-sizing: border-box !important;
+}
+
+.dg.main .close-button:hover {
+  background: rgba(0, 0, 0, 0.9) !important;
+  border-color: rgba(255, 255, 255, 0.8) !important;
+}
+
+/* Stick the close button to the bottom of the viewport when the GUI is taller than it.
+   dat.gui's inline ul height is sized for its default 20px close button, so the
+   controls overflow the ul's own box and .dg.main's padding-bottom can't extend
+   past that overflow. Let the ul grow to its natural content height instead, so
+   padding-bottom on .dg.main applies after the real content and the last control
+   can be scrolled clear of our taller fixed close button. */
+.dg.main.taller-than-window {
+  max-height: 100vh !important;
+  /* dvh tracks the visible viewport as iOS's URL bar shows/hides, so the panel
+     (and its fixed close-button) stay within the on-screen area. */
+  max-height: 100dvh !important;
+  overflow-y: auto !important;
+  padding-bottom: 65px !important;
+}
+
+.dg.main.taller-than-window > ul {
+  height: auto !important;
+}
+
+.dg.main.taller-than-window .close-button {
+  position: fixed !important;
+  left: auto !important;
+  right: 0 !important;
+  bottom: 0 !important;
+}
+
+@media (max-width: 600px) {
+  .dg.main .close-button {
+    height: 45px !important;
+    line-height: 41px !important;
+  }
+
+  /* Close button is 15px shorter on handheld (45px vs 60px), so the
+     extra scroll space needed to clear it shrinks by the same amount. */
+  .dg.main.taller-than-window {
+    padding-bottom: 50px !important;
+  }
+}
+
+/* The dat.gui wrapper spans the full viewport height so the fixed close-button
+   can anchor to its bottom, but when dat.GUI is closed most of that height is
+   empty — don't let it block touches to the canvas underneath. Only the
+   actual dat.GUI content (and the close-button) should be interactive. */
+.dat-gui-wrapper {
+  pointer-events: none;
+}
+
+.dat-gui-wrapper * {
+  pointer-events: auto;
+}
+
+#positionWrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: var(--canvas-size);
+  height: var(--canvas-size);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+#scaledContainer {
+  margin: auto;
+  position: relative;
+  transform-origin: 50% 50%;
+  width: var(--canvas-size);
+  height: var(--canvas-size);
+}
+
+/* Only style the hidden seed video in FractalScene, not affineGesture videos */
+#scaledContainer > video {
+  width: var(--canvas-size);
+  height: calc(var(--canvas-size) * 0.5625); /* 9/16 aspect ratio */
+  margin: calc(var(--canvas-size) * 0.21875) 0; /* Proportional margin (222/1024 = 0.21875) */
+}
+
+.affineGesture {
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  margin: -1px;
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  top: 0;
+  -webkit-touch-callout: none;
+}
+
+#scaledContainer.env-affine.show-env-borders .affineGesture {
+  border-color: rgba(255, 255, 255, var(--env-border-opacity, 0.5));
+}
+
+.affineGesture.active {
+  z-index: 1;
+}
+
+/* Interaction-target radio buttons injected into dat.GUI folder titlebars */
+.it-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  height: 18px;
+  width: 19px; /* viewBox is ~1.04:1; one extra pixel gives clean contain fit */
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+  filter: invert(1); /* dark SVG paths → white on dark GUI titlebar */
+  opacity: 0.5;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+.it-radio-label:has(input:checked) .it-icon {
+  opacity: 1;
+}
+
+/* Invisible gesture overlays for wave/seed: no visual chrome */
+#gesture-wave .affineGesture,
+#gesture-seed .affineGesture {
+  border: none;
+  background: transparent;
+}
+
+#mix-canvas {
+  opacity: 1;
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 1px solid #222;
+  width: var(--canvas-size);
+  height: var(--canvas-size);
+  transform-origin: 0 0;
+  z-index: 10;
+  pointer-events: none;
+  user-select: none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -o-user-select: none;
+}
+
+#dataviewer,
+#events {
+  position: absolute;
+  width: 900px;
+  top: 30px;
+  z-index: 10;
+  pointer-events: none;
+  color: #eee;
+  font:
+    20px 'Lucida Grande',
+    sans-serif;
+  display: none;
+}
+
+#dataviewer {
+  background-color: #0004;
+  padding: 10px;
+  max-height: calc(100vh - 60px);
+  overflow: auto;
+  pointer-events: auto;
+}
+
+#events {
+  position: absolute;
+  color: white;
+  z-index: 20;
+  top: 0;
+}
+
+/* CSS Blend modes for canvas */
+.normal {
+  mix-blend-mode: normal;
+}
+.multiply {
+  mix-blend-mode: multiply;
+}
+.screen {
+  mix-blend-mode: screen;
+}
+.overlay {
+  mix-blend-mode: overlay;
+}
+.darken {
+  mix-blend-mode: darken;
+}
+.lighten {
+  mix-blend-mode: lighten;
+}
+.color-dodge {
+  mix-blend-mode: color-dodge;
+}
+.color-burn {
+  mix-blend-mode: color-burn;
+}
+.difference {
+  mix-blend-mode: difference;
+}
+.exclusion {
+  mix-blend-mode: exclusion;
+}
+.hue {
+  mix-blend-mode: hue;
+}
+.saturation {
+  mix-blend-mode: saturation;
+}
+.color {
+  mix-blend-mode: color;
+}
+.luminosity {
+  mix-blend-mode: luminosity;
+}
+.soft-light {
+  mix-blend-mode: soft-light;
+}
+.hard-light {
+  mix-blend-mode: hard-light;
+}

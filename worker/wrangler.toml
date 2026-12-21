@@ -1,0 +1,10 @@
+name = "touchfractal-shortener"
+main = "src/index.ts"
+compatibility_date = "2024-12-05"
+
+# Create the KV namespace first:
+#   npx wrangler kv namespace create URLS
+# Then paste the id below.
+[[kv_namespaces]]
+binding = "URLS"
+id = "64c6a6d21bb24c568527654e62722912"

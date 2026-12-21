@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="1350 0 1020 926">
+  <defs>
+    <style>
+      .st3 { fill: none; stroke: #231f20; stroke-width: 42.8px; stroke-miterlimit: 10; }
+      .st4 { fill: #231f20; }
+    </style>
+  </defs>
+  <path class="st3" d="M1386.5,206.6c306.7-74.8,476.1,164.3,313.3,317.5s-133.4,243.1,19.8,283.5c174.7,46.2,272.4-265.8,444.8-158.6"/>
+  <g>
+    <polygon class="st4" points="2261.4 595.1 2170.8 632.1 2133.8 541.5 2261.4 595.1"/>
+    <rect class="st4" x="2144.8" y="367.9" width="215.1" height="140.1" transform="translate(976.0659 2344.7489) rotate(-67.2078)"/>
+  </g>
+</svg>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>GLB Model Test</title>
+  <style>
+    body { margin: 0; background: #222; }
+    canvas { display: block; }
+    #controls {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.8);
+      color: white;
+      padding: 15px;
+      font-family: monospace;
+      font-size: 12px;
+      max-width: 300px;
+      z-index: 1000;
+    }
+    #controls h3 { margin: 0 0 10px 0; }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      margin: 5px 0;
+    }
+    .slider-row label {
+      width: 80px;
+      flex-shrink: 0;
+    }
+    .slider-row input {
+      flex: 1;
+      margin: 0 10px;
+    }
+    .slider-row span {
+      width: 40px;
+      text-align: right;
+    }
+    #info {
+      margin-top: 15px;
+      padding-top: 10px;
+      border-top: 1px solid #444;
+      white-space: pre-wrap;
+      font-size: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <h3>GLB Model Test</h3>
+    <div id="sliders"></div>
+    <div id="info">Loading...</div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x333333);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 2, 5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+    dirLight.position.set(5, 5, 5);
+    scene.add(dirLight);
+
+    // Grid helper
+    const gridHelper = new THREE.GridHelper(10, 10);
+    scene.add(gridHelper);
+
+    // Axes helper
+    const axesHelper = new THREE.AxesHelper(2);
+    scene.add(axesHelper);
+
+    let mesh = null;
+    const infoEl = document.getElementById('info');
+    const slidersEl = document.getElementById('sliders');
+
+    // Load GLB
+    const loader = new GLTFLoader();
+    loader.load('/blenderFiles/fozxy+.glb', (gltf) => {
+      console.log('GLB loaded:', gltf);
+
+      let info = 'GLB Structure:\n';
+
+      gltf.scene.traverse((child) => {
+        info += `- ${child.type}: ${child.name || '(unnamed)'}\n`;
+
+        if (child instanceof THREE.Mesh) {
+          mesh = child;
+          scene.add(mesh.clone()); // Add original mesh
+
+          const geo = mesh.geometry;
+          const box = new THREE.Box3().setFromObject(mesh);
+          const size = box.getSize(new THREE.Vector3());
+          const center = box.getCenter(new THREE.Vector3());
+
+          info += `\nMesh Details:\n`;
+          info += `  Vertices: ${geo.attributes.position.count}\n`;
+          info += `  Size: ${size.x.toFixed(2)} x ${size.y.toFixed(2)} x ${size.z.toFixed(2)}\n`;
+          info += `  Center: ${center.x.toFixed(2)}, ${center.y.toFixed(2)}, ${center.z.toFixed(2)}\n`;
+
+          // Morph targets
+          if (mesh.morphTargetDictionary) {
+            info += `\nMorph Targets:\n`;
+            const names = Object.keys(mesh.morphTargetDictionary);
+            names.forEach((name, i) => {
+              const idx = mesh.morphTargetDictionary[name];
+              info += `  [${idx}] ${name}\n`;
+
+              // Create slider
+              createSlider(name, idx);
+            });
+
+            // Analyze morph deltas
+            if (geo.morphAttributes.position) {
+              info += `\nMorph Delta Analysis:\n`;
+              geo.morphAttributes.position.forEach((attr, i) => {
+                let minX = Infinity, maxX = -Infinity;
+                let minY = Infinity, maxY = -Infinity;
+                let minZ = Infinity, maxZ = -Infinity;
+                const arr = attr.array;
+                for (let j = 0; j < attr.count; j++) {
+                  const x = arr[j * 3], y = arr[j * 3 + 1], z = arr[j * 3 + 2];
+                  minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+                  minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+                  minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+                }
+                const name = names[i] || `Shape ${i}`;
+                info += `  ${name}:\n`;
+                info += `    X: ${minX.toFixed(3)} to ${maxX.toFixed(3)}\n`;
+                info += `    Y: ${minY.toFixed(3)} to ${maxY.toFixed(3)}\n`;
+                info += `    Z: ${minZ.toFixed(3)} to ${maxZ.toFixed(3)}\n`;
+              });
+            }
+          } else {
+            info += `\nNo morph targets found\n`;
+          }
+
+          // Check UVs
+          if (geo.attributes.uv) {
+            const uvAttr = geo.attributes.uv;
+            let minU = Infinity, maxU = -Infinity;
+            let minV = Infinity, maxV = -Infinity;
+            for (let i = 0; i < uvAttr.count; i++) {
+              const u = uvAttr.getX(i), v = uvAttr.getY(i);
+              minU = Math.min(minU, u); maxU = Math.max(maxU, u);
+              minV = Math.min(minV, v); maxV = Math.max(maxV, v);
+            }
+            info += `\nUV Range:\n`;
+            info += `  U: ${minU.toFixed(3)} to ${maxU.toFixed(3)}\n`;
+            info += `  V: ${minV.toFixed(3)} to ${maxV.toFixed(3)}\n`;
+          }
+        }
+      });
+
+      infoEl.textContent = info;
+
+      // Center camera on mesh
+      if (mesh) {
+        const box = new THREE.Box3().setFromObject(mesh);
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z);
+        camera.position.set(center.x, center.y + maxDim, center.z + maxDim * 2);
+        controls.target.copy(center);
+      }
+    },
+    (progress) => {
+      infoEl.textContent = `Loading: ${Math.round(progress.loaded / progress.total * 100)}%`;
+    },
+    (error) => {
+      infoEl.textContent = `Error: ${error.message}`;
+      console.error(error);
+    });
+
+    function createSlider(name, index) {
+      const row = document.createElement('div');
+      row.className = 'slider-row';
+
+      const label = document.createElement('label');
+      label.textContent = name;
+
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.min = '0';
+      slider.max = '1';
+      slider.step = '0.01';
+      slider.value = '0';
+
+      const value = document.createElement('span');
+      value.textContent = '0';
+
+      slider.addEventListener('input', () => {
+        const v = parseFloat(slider.value);
+        value.textContent = v.toFixed(2);
+        if (mesh && mesh.morphTargetInfluences) {
+          mesh.morphTargetInfluences[index] = v;
+        }
+      });
+
+      row.appendChild(label);
+      row.appendChild(slider);
+      row.appendChild(value);
+      slidersEl.appendChild(row);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

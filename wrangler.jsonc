@@ -1,0 +1,10 @@
+{
+  "name": "touch-fractal-party",
+  "main": "party/server.ts",
+  "compatibility_date": "2025-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [{ "name": "Main", "class_name": "TouchFractalParty" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TouchFractalParty"] }]
+}
