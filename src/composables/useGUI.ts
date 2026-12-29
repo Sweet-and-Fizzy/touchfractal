@@ -4525,12 +4525,17 @@ export function useGUI() {
 
     let borderOpacityLi: HTMLElement | null = null
 
+    const applyEnvBorderClass = (show: boolean) => {
+      document.getElementById('scaledContainer')?.classList.toggle('show-env-borders', show)
+    }
+
     envelopes
       .add(controls.value, 'showEnvelopeBorders')
       .name('show borders')
       .onChange((value: boolean) => {
         makeOnChange('showEnvelopeBorders')(value)
         if (borderOpacityLi) borderOpacityLi.style.display = value ? '' : 'none'
+        applyEnvBorderClass(value)
       })
 
     const borderOpacityCtrl = envelopes
@@ -4545,8 +4550,9 @@ export function useGUI() {
 
     borderOpacityLi = (borderOpacityCtrl as unknown as { __li: HTMLElement }).__li
     borderOpacityLi.style.display = controls.value.showEnvelopeBorders ? '' : 'none'
-    document.getElementById('scaledContainer')
-      ?.style.setProperty('--env-border-opacity', String(controls.value.envelopeBorderOpacity))
+    const scaledContainer = document.getElementById('scaledContainer')
+    scaledContainer?.style.setProperty('--env-border-opacity', String(controls.value.envelopeBorderOpacity))
+    applyEnvBorderClass(controls.value.showEnvelopeBorders)
 
     borderOpacityLi.querySelector('.property-name')?.addEventListener('dblclick', () => {
       controls.value.envelopeBorderOpacity = 0.5
