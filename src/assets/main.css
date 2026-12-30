@@ -153,7 +153,9 @@ body {
   -webkit-touch-callout: none;
 }
 
-#scaledContainer.env-affine.show-env-borders .affineGesture {
+#scaledContainer.show-env-borders .affineGesture {
+  border-width: 1px !important;
+  border-style: solid !important;
   border-color: rgba(255, 255, 255, var(--env-border-opacity, 0.5));
 }
 
